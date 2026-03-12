@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Email Verification</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #020617;
+      font-family: 'DM Sans', 'Segoe UI', sans-serif;
+      padding: 20px;
+    }
+
+    .card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid #1e3a5f;
+      border-radius: 20px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(56,189,248,0.05);
+    }
+
+    .step {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step.active {
+      display: flex;
+    }
+
+    .icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(56,189,248,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(56,189,248,0.15);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #f1f5f9;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 14.5px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+
+    .highlight {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #94a3b8;
+      letter-spacing: 0.3px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input[type="email"] {
+      background: #0f172a;
+      border: 1.5px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 12px 16px 12px 42px;
+      font-size: 15px;
+      color: #f1f5f9;
+      outline: none;
+      width: 100%;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="email"]:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+
+    input[type="email"].error {
+      border-color: #f87171;
+      box-shadow: 0 0 0 3px rgba(248,113,113,0.1);
+    }
+
+    input[type="email"].valid {
+      border-color: #34d399;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #475569;
+      pointer-events: none;
+    }
+
+    .domain-tag {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .domain-pill {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 20px;
+      background: rgba(56,189,248,0.08);
+      color: #38bdf8;
+      border: 1px solid rgba(56,189,248,0.18);
+      font-family: monospace;
+    }
+
+    .error-msg {
+      font-size: 13px;
+      color: #f87171;
+      display: none;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .error-msg.visible {
+      display: flex;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.2px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .btn:hover:not(:disabled) {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn.green {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+
+    .code-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .code-input {
+      width: 46px;
+      height: 56px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      background: #0f172a;
+      border: 1.5px solid #1e3a5f;
+      border-radius: 10px;
+      color: #f1f5f9;
+      outline: none;
+      caret-color: #38bdf8;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      font-family: monospace;
+      padding: 0;
+    }
+
+    .code-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+
+    .code-input.filled {
+      border-color: #38bdf8;
+      background: rgba(56,189,248,0.05);
+    }
+
+    .code-input.error-box {
+      border-color: #f87171;
+      background: rgba(248,113,113,0.05);
+    }
+
+    .timer-bar-wrap {
+      height: 3px;
+      background: #1e3a5f;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      background: #38bdf8;
+      border-radius: 2px;
+      transition: width 1s linear, background 0.5s;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 13.5px;
+      min-height: 20px;
+    }
+
+    .status-msg.info { color: #38bdf8; }
+    .status-msg.err  { color: #f87171; }
+    .status-msg.ok   { color: #34d399; }
+
+    .resend-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13.5px;
+    }
+
+    .resend-text {
+      color: #64748b;
+    }
+
+    .resend-btn {
+      background: none;
+      border: none;
+      color: #38bdf8;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      padding: 0;
+    }
+
+    .resend-btn:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    .resend-btn:disabled {
+      color: #475569;
+      cursor: default;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: #475569;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      padding: 0;
+    }
+
+    .back-btn:hover {
+      color: #94a3b8;
+    }
+
+    #step-success {
+      align-items: center;
+      text-align: center;
+    }
+
+    .check-circle {
+      width: 72px;
+      height: 72px;
+      background: radial-gradient(circle, rgba(52,211,153,0.12) 0%, transparent 70%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.12); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes draw-check {
+      from { stroke-dashoffset: 50; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .shake { animation: shake 0.45s ease; }
+    .pop-in { animation: pop-in 0.5s cubic-bezier(.22,1,.36,1) both; }
+    .fade-up { animation: fade-up 0.35s ease both; }
+
+    .check-path {
+      stroke-dasharray: 50;
+      stroke-dashoffset: 50;
+      animation: draw-check 0.5s 0.2s ease forwards;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 32px 20px; }
+      .code-input { width: 38px; height: 48px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card" id="card">
+
+  <div class="step active fade-up" id="step-email">
+    <div class="icon-wrap">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="2"/>
+        <path d="M2 7l10 7 10-7"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Verify your email</h1>
+      <p class="subtitle" style="margin-top:6px">We'll send a 6-digit code straight to your inbox.</p>
+    </div>
+    <div class="field">
+      <label for="email-input">Email address</label>
+      <div class="input-wrap">
+        <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <path d="M2 7l10 7 10-7"/>
+        </svg>
+        <input type="email" id="email-input" placeholder="you@gmail.com" autocomplete="email"/>
+      </div>
+      <div class="domain-tag" id="domain-pills"></div>
+      <p class="error-msg" id="email-error">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="email-error-text">Please enter a valid email.</span>
+      </p>
+    </div>
+    <button class="btn" id="send-btn" onclick="handleSendCode()">Send verification code →</button>
+  </div>
+
+  <div class="step" id="step-code">
+    <div class="icon-wrap">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="11" width="14" height="10" rx="2"/>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        <circle cx="12" cy="16" r="1" fill="#38bdf8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Check your inbox</h1>
+      <p class="subtitle" style="margin-top:6px">
+        A 6-digit code was sent to <span class="highlight" id="email-display"></span>
+      </p>
+    </div>
+    <div class="code-row">
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+      <input class="code-input" type="text" inputmode="numeric" maxlength="1"/>
+    </div>
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timer-bar" style="width:100%"></div>
+    </div>
+    <p class="status-msg" id="status-msg"></p>
+    <div class="resend-row">
+      <span class="resend-text">Didn't receive it?</span>
+      <button class="resend-btn" id="resend-btn" onclick="handleResend()" disabled>Resend code</button>
+    </div>
+    <button class="back-btn" onclick="goBack()">← Change email</button>
+  </div>
+
+  <div class="step" id="step-success">
+    <div class="check-circle pop-in">
+      <svg width="50" height="50" viewBox="0 0 50 50" fill="none">
+        <circle cx="25" cy="25" r="24" stroke="#34d399" stroke-width="1.5" opacity="0.35"/>
+        <path class="check-path" d="M15 25l8 8 14-16" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1>Email verified!</h1>
+    <p class="subtitle">
+      <span class="highlight" id="success-email"></span> has been verified. You're all set to continue.
+    </p>
+    <button class="btn green" onclick="resetFlow()">Continue to registration →</button>
+  </div>
+
+</div>
+
+<script>
+  const EMAILJS_PUBLIC_KEY  = "CLonYWBlyChpX7bov";
+  const EMAILJS_SERVICE_ID  = "dutstudent";
+  const EMAILJS_TEMPLATE_ID = "template_mcl98lx";
+  const APP_NAME            = "WASTEWISE";
+
+  const ALLOWED_EXACT = [
+    "gmail.com",
+    "outlook.com",
+    "hotmail.com",
+    "yahoo.com",
+    "icloud.com",
+    "live.com"
+  ];
+
+  const ALLOWED_SUFFIXES = [
+    ".ac.za",
+    ".edu",
+    ".ac.uk",
+    ".ac.nz",
+    ".edu.au"
+  ];
+
+  let correctCode    = "";
+  let resendInterval = null;
+  let timerInterval  = null;
+
+  const emailInput     = document.getElementById("email-input");
+  const emailError     = document.getElementById("email-error");
+  const emailErrorText = document.getElementById("email-error-text");
+  const sendBtn        = document.getElementById("send-btn");
+  const codeInputs     = Array.from(document.querySelectorAll(".code-input"));
+  const statusMsg      = document.getElementById("status-msg");
+  const resendBtn      = document.getElementById("resend-btn");
+  const timerBar       = document.getElementById("timer-bar");
+  const card           = document.getElementById("card");
+
+  const pillData      = ["@gmail.com", "@outlook.com", "@yahoo.com", ".ac.za", ".edu", ".ac.uk"];
+  const pillContainer = document.getElementById("domain-pills");
+
+  pillData.forEach(d => {
+    const el = document.createElement("span");
+    el.className = "domain-pill";
+    el.textContent = d;
+    pillContainer.appendChild(el);
+  });
+
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+  function isValidFormat(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function isAllowedDomain(email) {
+    const domain = email.toLowerCase().split("@")[1] || "";
+    if (ALLOWED_EXACT.includes(domain)) return true;
+    return ALLOWED_SUFFIXES.some(s => domain.endsWith(s));
+  }
+
+  function generateCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  async function sendEmail(toEmail, code) {
+    return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: toEmail,
+      code: code,
+      app_name: APP_NAME
+    });
+  }
+
+  function showStep(id) {
+    document.querySelectorAll(".step").forEach(s => s.classList.remove("active", "fade-up"));
+    const el = document.getElementById(id);
+    el.classList.add("active");
+    void el.offsetWidth;
+    el.classList.add("fade-up");
+  }
+
+  function shakeCard() {
+    card.classList.remove("shake");
+    void card.offsetWidth;
+    card.classList.add("shake");
+    setTimeout(() => card.classList.remove("shake"), 500);
+  }
+
+  async function handleSendCode() {
+    const email = emailInput.value.trim();
+
+    if (!isValidFormat(email)) {
+      showEmailError("Please enter a valid email address.");
+      shakeCard();
+      return;
+    }
+
+    if (!isAllowedDomain(email)) {
+      showEmailError("Only @gmail.com, .ac.za, .edu and similar domains are accepted.");
+      shakeCard();
+      return;
+    }
+
+    clearEmailError();
+    setBtnLoading(true);
+    correctCode = generateCode();
+
+    try {
+      await sendEmail(email, correctCode);
+      document.getElementById("email-display").textContent = email;
+      document.getElementById("success-email").textContent = email;
+      emailInput.classList.add("valid");
+      clearCodeInputs();
+      setStatus("", "");
+      showStep("step-code");
+      startCountdown(120);
+      startResendTimer(30);
+      setTimeout(() => codeInputs[0].focus(), 150);
+    } catch (err) {
+      showEmailError("Could not send email. Please try again.");
+      emailInput.classList.remove("valid");
+      shakeCard();
+    } finally {
+      setBtnLoading(false);
+    }
+  }
+
+  codeInputs.forEach((input, i) => {
+    input.addEventListener("input", (e) => {
+      const val = e.target.value.replace(/\D/g, "");
+      input.value = val ? val[0] : "";
+      input.classList.toggle("filled", !!input.value);
+      input.classList.remove("error-box");
+      setStatus("", "");
+
+      if (input.value && i < 5) codeInputs[i + 1].focus();
+
+      const full = codeInputs.map(c => c.value).join("");
+      if (full.length === 6) handleVerify(full);
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !input.value && i > 0) {
+        codeInputs[i - 1].value = "";
+        codeInputs[i - 1].classList.remove("filled");
+        codeInputs[i - 1].focus();
+      }
+    });
+
+    input.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const paste = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+      if (paste.length === 6) {
+        paste.split("").forEach((d, idx) => {
+          codeInputs[idx].value = d;
+          codeInputs[idx].classList.add("filled");
+        });
+        handleVerify(paste);
+      }
+    });
+  });
+
+  async function handleVerify(input) {
+    setCodeDisabled(true);
+    setStatus("Verifying...", "info");
+    await new Promise(r => setTimeout(r, 600));
+
+    if (input === correctCode) {
+      stopCountdown();
+      clearResendTimer();
+      showStep("step-success");
+    } else {
+      setStatus("Incorrect code. Please try again.", "err");
+      codeInputs.forEach(c => c.classList.add("error-box"));
+      shakeCard();
+      setTimeout(() => {
+        clearCodeInputs();
+        setCodeDisabled(false);
+        codeInputs[0].focus();
+      }, 400);
+    }
+  }
+
+  function startCountdown(seconds) {
+    stopCountdown();
+    let remaining = seconds;
+    timerBar.style.background = "#38bdf8";
+    timerBar.style.width = "100%";
+    timerInterval = setInterval(() => {
+      remaining--;
+      timerBar.style.width = (remaining / seconds * 100) + "%";
+      if (remaining <= 20) timerBar.style.background = "#f87171";
+      if (remaining <= 0) {
+        stopCountdown();
+        setStatus("Code expired. Please request a new one.", "err");
+        setCodeDisabled(true);
+      }
+    }, 1000);
+  }
+
+  function stopCountdown() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  async function handleResend() {
+    if (resendBtn.disabled) return;
+    clearCodeInputs();
+    setCodeDisabled(false);
+    setStatus("Sending new code...", "info");
+    resendBtn.disabled = true;
+    correctCode = generateCode();
+    const email = document.getElementById("email-display").textContent;
+    try {
+      await sendEmail(email, correctCode);
+      setStatus("New code sent!", "ok");
+      setTimeout(() => setStatus("", ""), 2500);
+      startCountdown(120);
+      startResendTimer(30);
+      codeInputs[0].focus();
+    } catch {
+      setStatus("Failed to resend. Try again.", "err");
+      resendBtn.disabled = false;
+    }
+  }
+
+  function startResendTimer(s) {
+    clearResendTimer();
+    let t = s;
+    resendBtn.disabled = true;
+    resendBtn.textContent = `Resend in ${t}s`;
+    resendInterval = setInterval(() => {
+      t--;
+      if (t <= 0) {
+        clearResendTimer();
+        resendBtn.disabled = false;
+        resendBtn.textContent = "Resend code";
+      } else {
+        resendBtn.textContent = `Resend in ${t}s`;
+      }
+    }, 1000);
+  }
+
+  function clearResendTimer() {
+    if (resendInterval) {
+      clearInterval(resendInterval);
+      resendInterval = null;
+    }
+    resendBtn.textContent = "Resend code";
+  }
+
+  function showEmailError(msg) {
+    emailErrorText.textContent = msg;
+    emailError.classList.add("visible");
+    emailInput.classList.add("error");
+    emailInput.classList.remove("valid");
+  }
+
+  function clearEmailError() {
+    emailError.classList.remove("visible");
+    emailInput.classList.remove("error");
+  }
+
+  function setStatus(msg, type) {
+    statusMsg.textContent = msg;
+    statusMsg.className = "status-msg" + (type ? ` ${type}` : "");
+  }
+
+  function setBtnLoading(on) {
+    sendBtn.disabled = on;
+    sendBtn.innerHTML = on ? '<span class="spinner"></span>' : "Send verification code →";
+  }
+
+  function clearCodeInputs() {
+    codeInputs.forEach(c => {
+      c.value = "";
+      c.classList.remove("filled", "error-box");
+    });
+    setStatus("", "");
+  }
+
+  function setCodeDisabled(on) {
+    codeInputs.forEach(c => c.disabled = on);
+  }
+
+  function goBack() {
+    stopCountdown();
+    clearResendTimer();
+    emailInput.classList.remove("valid");
+    showStep("step-email");
+    setTimeout(() => emailInput.focus(), 150);
+  }
+
+  function resetFlow() {
+    stopCountdown();
+    clearResendTimer();
+    emailInput.value = "";
+    emailInput.classList.remove("valid", "error");
+    correctCode = "";
+    clearCodeInputs();
+    showStep("step-email");
+    setTimeout(() => emailInput.focus(), 150);
+  }
+
+  emailInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") handleSendCode();
+  });
+
+  emailInput.addEventListener("input", () => {
+    clearEmailError();
+    emailInput.classList.remove("valid");
+  });
+</script>
+</body>
+</html>
